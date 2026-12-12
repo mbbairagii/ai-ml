@@ -1,0 +1,5 @@
+data.py: shakespeare text -> tokenizer -> input and target batches
+
+model.py : embeddings -> transformer blocks -> output logits
+
+train.py: predict -> calc loss -> propagate -> update weights
