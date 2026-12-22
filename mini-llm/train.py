@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.optim as optim    #Optimizers that update model weights during training
-
+import time
 from model import Transformer
 from data import get_batch, vocab_size, char_to_idx, idx_to_char
 
@@ -119,7 +119,7 @@ def estimate_loss():
 # 6. Training loop
 #this is the actual training loop, until now we were preparing the dataset, construcitng the model, initializing the optimizer, and defining the loss evaluation function. Now we will train the model using the training data.
 # --------------------------------
-
+start_time = time.time()
 print("Starting training...")
 
 model.train()
@@ -175,8 +175,9 @@ for step in range(max_iters):
         )
 
 print("Training completed!")
+total_time = time.time() - start_time
 
-
+print(f"Training time: {total_time / 60:.2f} minutes")
 # --------------------------------
 # 7. Save trained model
 # --------------------------------
