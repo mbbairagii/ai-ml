@@ -17,7 +17,7 @@ MODEL = os.environ["GEMINI_MODEL"]
 
 
 # Reusable function to send a prompt to the LLM
-def ask(prompt, temperature=0.7):
+def ask(prompt, temperature=0.7, system_instruction=None):
 
     # Send an API request to Gemini and wait for its response
     response = client.models.generate_content(
@@ -26,6 +26,7 @@ def ask(prompt, temperature=0.7):
 
         # Configure how the LLM generates its response
         config=types.GenerateContentConfig(
+            system_instruction=system_instruction,  # Optional instructions for the LLM
             temperature=temperature,  # Controls randomness
             max_output_tokens=1024     # Limits generated tokens
         )
