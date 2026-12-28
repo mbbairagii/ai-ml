@@ -1,13 +1,12 @@
 from llm import ask
 
-# Define system instructions for different personalities
+# Define different AI personalities
 personalities = {
     "1": "You are a Python tutor. Explain concepts simply with examples.",
     "2": "You are a movie critic. Analyse storytelling, cinematography and characters.",
     "3": "You are a technical interviewer. Ask one question at a time."
 }
 
-# Display available personalities
 print("Choose a personality:")
 print("1. Python Tutor")
 print("2. Movie Critic")
@@ -18,7 +17,11 @@ choice = input("Enter your choice: ")
 # Get the selected system instruction
 system_instruction = personalities.get(choice)
 
-# Keep the conversation running
+# Initialize running token counters
+total_input = 0
+total_output = 0
+total_tokens = 0
+
 while True:
     question = input("You: ")
 
@@ -26,10 +29,29 @@ while True:
     if question.lower() == "exit":
         break
 
-    # Send the prompt along with the selected personality
-    answer = ask(
+    # Get the answer and token usage
+    response = ask(
         question,
         system_instruction=system_instruction
     )
 
-    print("AI:", answer)
+    # Add current token usage to the running totals
+    total_input += response["input_tokens"]
+    total_output += response["output_tokens"]
+    total_tokens += response["total_tokens"]
+
+    # Display the generated answer
+    print("AI:", response["text"])
+
+    # Display token usage for the current request
+    print("\n--- Current Request ---")
+    print("Input tokens:", response["input_tokens"])
+    print("Output tokens:", response["output_tokens"])
+    print("Total tokens:", response["total_tokens"])
+
+    # Display cumulative token usage
+    print("\n--- Session Usage ---")
+    print("Total input tokens:", total_input)
+    print("Total output tokens:", total_output)
+    print("Total tokens:", total_tokens)
+    print()

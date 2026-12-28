@@ -32,5 +32,12 @@ def ask(prompt, temperature=0.7, system_instruction=None):
         )
     )
 
+    usage = response.usage_metadata
+
     # Extract and return only the generated text
-    return response.text
+    return{
+        "text":response.text,
+        "input_tokens":usage.prompt_token_count or 0,
+        "output_tokens":usage.candidates_token_count or 0,
+        "total_tokens":usage.total_token_count or 0
+    }
