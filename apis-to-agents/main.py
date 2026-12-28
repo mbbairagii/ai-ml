@@ -1,6 +1,6 @@
 from llm import ask
 
-# Define different AI personalities
+# Define AI personalities
 personalities = {
     "1": "You are a Python tutor. Explain concepts simply with examples.",
     "2": "You are a movie critic. Analyse storytelling, cinematography and characters.",
@@ -14,28 +14,34 @@ print("3. Interviewer")
 
 choice = input("Enter your choice: ")
 
-# Get the selected system instruction
+# Get the selected personality
 system_instruction = personalities.get(choice)
 
-# Initialize running token counters
+# Initialize session token counters
 total_input = 0
 total_output = 0
 total_tokens = 0
 
 while True:
+
     question = input("You: ")
 
     # Exit the chatbot
     if question.lower() == "exit":
         break
 
-    # Get the answer and token usage
+    # Send the request to Gemini
     response = ask(
         question,
         system_instruction=system_instruction
     )
 
-    # Add current token usage to the running totals
+    # Check whether the request failed
+    if "error" in response:
+        print("Error:", response["error"])
+        continue
+
+    # Update token counters for successful responses
     total_input += response["input_tokens"]
     total_output += response["output_tokens"]
     total_tokens += response["total_tokens"]
@@ -43,13 +49,13 @@ while True:
     # Display the generated answer
     print("AI:", response["text"])
 
-    # Display token usage for the current request
+    # Display current request usage
     print("\n--- Current Request ---")
     print("Input tokens:", response["input_tokens"])
     print("Output tokens:", response["output_tokens"])
     print("Total tokens:", response["total_tokens"])
 
-    # Display cumulative token usage
+    # Display cumulative usage
     print("\n--- Session Usage ---")
     print("Total input tokens:", total_input)
     print("Total output tokens:", total_output)

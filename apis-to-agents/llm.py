@@ -1,43 +1,96 @@
 #Entire flow: Load credentials → Create API client → Select model → Send prompt with configuration → Receive response → Extract text.
 import os  #os is a built-in Python module that allows your program to interact with the operating system. Here, we're using it to access environment variables, such as API keys and model names.
+import httpx  # Handles HTTP communication and network errors
 from dotenv import load_dotenv  # Load variables from .env
 from google import genai  # Google's SDK for interacting with Gemini
-from google.genai import types  # Configuration classes for Gemini
+from google.genai import types, errors # Configuration classes for Gemini
 
-# Load environment variables from the .env file
+# Load environment variables
 load_dotenv()
 
-# Create a client to communicate with Gemini using the API key
-client = genai.Client(
-    api_key=os.environ["GEMINI_API_KEY"]
-)
+# Get credentials without raising KeyError if missing
+API_KEY = os.getenv("GEMINI_API_KEY")
+MODEL = os.getenv("GEMINI_MODEL")
 
-# Get the model name from environment variables
-MODEL = os.environ["GEMINI_MODEL"]
+# Store the client for reuse across requests
+client = None
 
 
-# Reusable function to send a prompt to the LLM
 def ask(prompt, temperature=0.7, system_instruction=None):
 
-    # Send an API request to Gemini and wait for its response
-    response = client.models.generate_content(
-        model=MODEL,       # Which LLM to use
-        contents=prompt,   # Input sent to the LLM
+    global client
 
-        # Configure how the LLM generates its response
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction,  # Optional instructions for the LLM
-            temperature=temperature,  # Controls randomness
-            max_output_tokens=1024     # Limits generated tokens
+    # Check whether the API key exists
+    if not API_KEY:
+        return {"error": "GEMINI_API_KEY is missing from .env"}
+
+    # Check whether the model name exists
+    if not MODEL:
+        return {"error": "GEMINI_MODEL is missing from .env"}
+
+    try:
+
+        # Create the client only once
+        if client is None:
+            client = genai.Client(api_key=API_KEY)
+
+        # Send the request to Gemini
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_instruction,
+                temperature=temperature,
+                max_output_tokens=1024
+            )
         )
-    )
 
-    usage = response.usage_metadata
+        # Extract token usage
+        usage = response.usage_metadata
 
-    # Extract and return only the generated text
-    return{
-        "text":response.text,
-        "input_tokens":usage.prompt_token_count or 0,
-        "output_tokens":usage.candidates_token_count or 0,
-        "total_tokens":usage.total_token_count or 0
-    }
+        # Return the answer and token counts
+        return {
+            "text": response.text,
+            "input_tokens": (usage.prompt_token_count or 0) if usage else 0,
+            "output_tokens": (usage.candidates_token_count or 0) if usage else 0,
+            "total_tokens": (usage.total_token_count or 0) if usage else 0
+        }
+
+    # Handle errors returned by the Gemini API
+    except errors.APIError as e:
+
+        if e.code == 400:
+            return {"error": "Invalid request or API key."}
+
+        elif e.code == 401:
+            return {"error": "Invalid authentication credentials."}
+
+        elif e.code == 403:
+            return {"error": "Permission denied. Check your API key."}
+
+        elif e.code == 404:
+            return {"error": "Model not found or unavailable."}
+
+        elif e.code == 429:
+            return {"error": "Rate limit or quota exceeded. Try again later."}
+
+        elif e.code == 500:
+            return {"error": "Gemini internal server error."}
+
+        elif e.code == 503:
+            return {"error": "Gemini is temporarily unavailable."}
+
+        else:
+            return {"error": f"API error: {e.code}"}
+
+    # Handle slow or timed-out requests
+    except httpx.TimeoutException:
+        return {"error": "Request timed out. Please try again."}
+
+    # Handle internet and network failures
+    except httpx.RequestError:
+        return {"error": "Network error. Check your internet connection."}
+
+    # Handle any other unexpected error
+    except Exception as e:
+        return {"error": f"Unexpected error: {type(e).__name__}"}
