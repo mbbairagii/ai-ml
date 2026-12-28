@@ -16,7 +16,7 @@ MODEL = os.getenv("GEMINI_MODEL")
 client = None
 
 
-def ask(prompt, temperature=0.7, system_instruction=None):
+def ask(history, temperature=0.7, system_instruction=None):
 
     global client
 
@@ -37,7 +37,7 @@ def ask(prompt, temperature=0.7, system_instruction=None):
         # Send the request to Gemini
         response = client.models.generate_content(
             model=MODEL,
-            contents=prompt,
+            contents=history,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
                 temperature=temperature,
@@ -51,6 +51,7 @@ def ask(prompt, temperature=0.7, system_instruction=None):
         # Return the answer and token counts
         return {
             "text": response.text,
+            "content": response.candidates[0].content, #Why not just return the text?Because the original content can also contain thought signatures and other metadata. Preserving the complete model message is a better approach, especially when we start implementing tool calling.Your existing exception handlers remain unchanged.
             "input_tokens": (usage.prompt_token_count or 0) if usage else 0,
             "output_tokens": (usage.candidates_token_count or 0) if usage else 0,
             "total_tokens": (usage.total_token_count or 0) if usage else 0
