@@ -95,3 +95,35 @@ def ask(history, temperature=0.7, system_instruction=None):
     # Handle any other unexpected error
     except Exception as e:
         return {"error": f"Unexpected error: {type(e).__name__}"}
+
+
+def ask_structured(prompt, schema):
+
+    global client
+
+    if not API_KEY:
+        raise ValueError("GEMINI_API_KEY is missing")
+
+    if not MODEL:
+        raise ValueError("GEMINI_MODEL is missing")
+
+    # Initialize the client if it doesn't exist
+    if client is None:
+        client = genai.Client(api_key=API_KEY)
+
+    response = client.models.generate_content(
+        model=MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0.1,
+            response_mime_type="application/json",
+            response_json_schema=schema.model_json_schema()
+        )
+    )
+
+    # Check whether a response was generated
+    if not response.text:
+        raise ValueError("Empty model response")
+
+    # Parse and validate the generated JSON
+    return schema.model_validate_json(response.text)
